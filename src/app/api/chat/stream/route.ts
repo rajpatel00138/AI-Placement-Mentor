@@ -11,7 +11,14 @@ export async function POST(request: NextRequest) {
   try {
     const session = await auth();
     const sessionUser = session?.user as { id?: string; email?: string; role?: string } | undefined;
-    const userRole = sessionUser?.role || "student";
+    if (!sessionUser?.id) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    const userRole = sessionUser.role || "student";
 
     if (userRole === "recruiter" || userRole === "admin") {
       return new Response(
@@ -20,7 +27,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const userId = sessionUser?.id || sessionUser?.email || "std_001";
+    const userId = sessionUser.id;
 
     const body = await request.json().catch(() => ({}));
     const message = body?.message;

@@ -5,15 +5,13 @@ import { sendMentorMessage } from "@/lib/ai/chat-service";
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
+    const sessionUser = session?.user as { id?: string; email?: string; role?: string } | undefined;
 
-    // 1. Authenticate request
-    if (!session?.user) {
-      // In development fallback, if no session, allow local student demo ID
-      // but in normal authenticated flow verify session
+    if (!sessionUser?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const sessionUser = session?.user as { id?: string; email?: string; role?: string } | undefined;
-    const userRole = sessionUser?.role || "student";
+    const userRole = sessionUser.role || "student";
 
     // 2. Reject Recruiters / Admins with 403
     if (userRole === "recruiter" || userRole === "admin") {
@@ -23,7 +21,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const userId = sessionUser?.id || sessionUser?.email || "std_001";
+    const userId = sessionUser.id;
 
     // 3. Parse and validate input
     const body = await request.json().catch(() => ({}));

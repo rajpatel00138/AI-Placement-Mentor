@@ -6,7 +6,11 @@ export async function GET(request: NextRequest) {
   try {
     const session = await auth();
     const sessionUser = session?.user as { id?: string; email?: string; role?: string } | undefined;
-    const userRole = sessionUser?.role || "student";
+    if (!sessionUser?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const userRole = sessionUser.role || "student";
 
     if (userRole === "recruiter" || userRole === "admin") {
       return NextResponse.json(
@@ -15,7 +19,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const userId = sessionUser?.id || sessionUser?.email || "std_001";
+    const userId = sessionUser.id;
     const sessions = await listUserChatSessions(userId);
 
     return NextResponse.json({

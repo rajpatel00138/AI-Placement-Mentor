@@ -33,7 +33,12 @@ export async function POST(request: Request) {
     const normalizedName = String(nameValue).trim();
     const normalizedPassword = String(passwordValue);
 
-    const requestedRole = payload.role === "recruiter" ? "recruiter" : "student";
+    const serverInviteCode = process.env.RECRUITER_INVITE_CODE?.trim();
+    const providedInviteCode = typeof payload.inviteCode === "string" ? payload.inviteCode.trim() : "";
+    const assignedRole: "student" | "recruiter" =
+      serverInviteCode && providedInviteCode && providedInviteCode === serverInviteCode
+        ? "recruiter"
+        : "student";
 
     if (shouldUsePrisma()) {
       try {
@@ -52,7 +57,7 @@ export async function POST(request: Request) {
             name: normalizedName,
             email: normalizedEmail,
             password: hashedPassword,
-            role: requestedRole,
+            role: assignedRole,
           },
         });
 
@@ -74,7 +79,7 @@ export async function POST(request: Request) {
       name: normalizedName,
       email: normalizedEmail,
       password: normalizedPassword,
-      role: requestedRole,
+      role: assignedRole,
     });
 
     return NextResponse.json({

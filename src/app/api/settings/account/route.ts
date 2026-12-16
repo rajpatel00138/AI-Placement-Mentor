@@ -6,7 +6,10 @@ export async function DELETE(request: NextRequest) {
   try {
     const session = await auth();
     const sessionUser = session?.user as { id?: string; email?: string; role?: string } | undefined;
-    const userId = sessionUser?.id || sessionUser?.email || "std_001";
+    if (!sessionUser?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const userId = sessionUser.id;
 
     const body = await request.json().catch(() => ({}));
     const { confirmationText, userEmail } = body;

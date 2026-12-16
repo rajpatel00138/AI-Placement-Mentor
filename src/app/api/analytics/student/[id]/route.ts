@@ -8,6 +8,13 @@ export async function GET(
 ) {
   try {
     const session = await auth();
+    if (!session?.user) {
+      return NextResponse.json(
+        { error: "Unauthorized. Please sign in to access student analytics." },
+        { status: 401 }
+      );
+    }
+
     const { id } = await context.params;
 
     if (!id || typeof id !== "string") {
@@ -17,20 +24,13 @@ export async function GET(
       );
     }
 
-    // Role-based Access Control
-    if (session?.user) {
-      const sessionUser = session.user as { id?: string; email?: string; role?: string };
-      const userRole = sessionUser.role || "student";
-      const userId = sessionUser.id;
-      const userEmail = sessionUser.email;
+    const sessionUser = session.user as { id?: string; role?: string };
+    const userRole = sessionUser.role || "student";
+    const userId = sessionUser.id;
 
-      // If the authenticated user is a student, ensure they only access their own data
-      if (
-        userRole === "student" &&
-        id !== userId &&
-        id !== userEmail &&
-        id !== "me"
-      ) {
+    // Role-based Access Control: only recruiters or the student themselves (by ID, never by email)
+    if (userRole !== "recruiter") {
+      if (!userId || id.includes("@") || (id !== userId && id !== "me")) {
         return NextResponse.json(
           { error: "Forbidden: Students are only permitted to view their own analytics." },
           { status: 403 }
@@ -38,7 +38,14 @@ export async function GET(
       }
     }
 
-    const targetId = id === "me" ? (session?.user?.id || session?.user?.email || "std_001") : id;
+    const targetId = id === "me" ? userId : id;
+    if (!targetId) {
+      return NextResponse.json(
+        { error: "Unauthorized. Missing user ID in session." },
+        { status: 401 }
+      );
+    }
+
     const student = await getStudentAnalytics(targetId);
 
     if (!student) {
