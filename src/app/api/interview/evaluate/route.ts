@@ -68,6 +68,16 @@ Return exactly this structure:
   "problemSolving": ${mcqScorePercent !== null ? Math.min(10, Math.round(mcqScorePercent / 10)) : 0},
   "confidence": ${mcqScorePercent !== null ? Math.min(10, Math.round(mcqScorePercent / 10)) : 0},
 
+  "questionScores": [
+    {
+      "questionNumber": 1,
+      "communication": 0,
+      "technicalKnowledge": 0,
+      "problemSolving": 0,
+      "confidence": 0
+    }
+  ],
+
   "strengths":[
     ""
   ],
@@ -76,7 +86,7 @@ Return exactly this structure:
     ""
   ],
 
-  "overalloverallFeedback":"",
+  "overallFeedback":"",
 
   "hiringRecommendation":{
     "status":"",
@@ -113,13 +123,20 @@ Reasoning on tracing, loop invariants, and bug hunting.
 Confidence:
 Based on answer accuracy and completeness.
 
+Component Scoring Anchors (0-10 scale for Communication, Technical Knowledge, Problem Solving, and Confidence):
+- 10 = specific, correct, with a concrete example or mechanism.
+- 6-7 = correct but generic.
+- 3-4 = partly correct or vague with hedging ("maybe", "not sure").
+- 0-2 = wrong, irrelevant, or a non-answer.
+- Per-Question Scoring Rule: Score each question's answer independently in "questionScores" (one entry per question, in order). If the candidate says they are unfamiliar or guesses without reasoning on a specific question, no component score for ONLY that single question may exceed 3 (do not apply this cap to other questions).
+
 Strengths:
 Give 3-6 specific strengths.
 
 Weaknesses:
 Give 3-6 specific weaknesses.
 
-Overall overallFeedback:
+Overall Feedback:
 Write 5-8 sentences analyzing their algorithmic reasoning.
 
 Hiring Recommendation:
@@ -200,8 +217,71 @@ ${q.explanation ? `Explanation: ${q.explanation}` : ""}
 
     try {
       evaluation = JSON.parse(cleaned);
+
+      // Normalize 0-10 component scores
+      const clamp10 = (val: unknown) =>
+        Math.max(0, Math.min(10, Math.round(Number(val) || 0)));
+
       if (mcqScorePercent !== null) {
+        evaluation.communication = clamp10(evaluation.communication);
+        evaluation.technicalKnowledge = clamp10(evaluation.technicalKnowledge);
+        evaluation.problemSolving = clamp10(evaluation.problemSolving);
+        evaluation.confidence = clamp10(evaluation.confidence);
         evaluation.overallScore = mcqScorePercent;
+      } else {
+        if (
+          Array.isArray(evaluation.questionScores) &&
+          evaluation.questionScores.length > 0
+        ) {
+          const normalizedPerQuestion = evaluation.questionScores.map(
+            (qScore: Record<string, unknown>, idx: number) => ({
+              questionNumber: Number(qScore?.questionNumber) || idx + 1,
+              communication: clamp10(qScore?.communication),
+              technicalKnowledge: clamp10(qScore?.technicalKnowledge),
+              problemSolving: clamp10(qScore?.problemSolving),
+              confidence: clamp10(qScore?.confidence),
+            })
+          );
+          evaluation.questionScores = normalizedPerQuestion;
+
+          const count = normalizedPerQuestion.length;
+          const avgField = (
+            field:
+              | "communication"
+              | "technicalKnowledge"
+              | "problemSolving"
+              | "confidence"
+          ) =>
+            clamp10(
+              normalizedPerQuestion.reduce(
+                (sum: number, item: Record<string, number>) =>
+                  sum + item[field],
+                0
+              ) / count
+            );
+
+          evaluation.communication = avgField("communication");
+          evaluation.technicalKnowledge = avgField("technicalKnowledge");
+          evaluation.problemSolving = avgField("problemSolving");
+          evaluation.confidence = avgField("confidence");
+        } else {
+          evaluation.communication = clamp10(evaluation.communication);
+          evaluation.technicalKnowledge = clamp10(evaluation.technicalKnowledge);
+          evaluation.problemSolving = clamp10(evaluation.problemSolving);
+          evaluation.confidence = clamp10(evaluation.confidence);
+        }
+
+        // Compute 0-100 overallScore from the average of the four 0-10 component scores
+        const avgComponent =
+          (evaluation.communication +
+            evaluation.technicalKnowledge +
+            evaluation.problemSolving +
+            evaluation.confidence) /
+          4;
+        evaluation.overallScore = Math.max(
+          0,
+          Math.min(100, Math.round(avgComponent * 10))
+        );
       }
     } catch {
       throw new Error(

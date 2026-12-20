@@ -103,7 +103,7 @@ export default function ProgressSidebar() {
             score: overallScore,
             durationMin: state.duration || 30,
             feedback:
-              data.evaluation?.overalloverallFeedback ||
+              data.evaluation?.overallFeedback ||
               data.evaluation?.hiringRecommendation?.reason ||
               "Mock interview completed.",
           }),

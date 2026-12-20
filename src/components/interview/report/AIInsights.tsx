@@ -21,16 +21,16 @@ export default function AIInsights() {
       </div>
 
       <div className="mt-6 space-y-6">
-        {/* Overall overallFeedback */}
+        {/* Overall Feedback */}
 
         <div className="rounded-2xl border border-border bg-base p-5">
           <h3 className="mb-3 text-lg font-semibold text-heading">
-            Overall overallFeedback
+            Overall Feedback
           </h3>
 
           <p className="leading-7 text-body-muted">
-            {evaluation?.overalloverallFeedback ??
-              "No overallFeedback available."}
+            {evaluation?.overallFeedback ??
+              "No feedback available."}
           </p>
         </div>
 

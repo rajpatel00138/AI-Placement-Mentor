@@ -222,3 +222,30 @@ model StudentCompanyQuestionProgress {
   @@index([studentId])
   @@index([questionId])
 }
+
+model InterviewQuestion {
+  id            String              @id @default(cuid())
+  question      String
+  options       Json
+  correctAnswer String
+  topic          String?
+  difficulty     Float?
+  discrimination Float?              @default(1.0)
+  interviewType  String
+  source        String              @default("gemini")
+  responses     InterviewResponse[]
+  createdAt     DateTime            @default(now())
+}
+
+model InterviewResponse {
+  id         String            @id @default(cuid())
+  userId     String
+  sessionId  String?
+  questionId String
+  question   InterviewQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  correct    Boolean
+  answeredAt DateTime          @default(now())
+
+  @@index([userId])
+  @@index([questionId])
+}

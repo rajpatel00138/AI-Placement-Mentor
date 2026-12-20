@@ -74,7 +74,7 @@ export default function ScoreCard() {
                 score.value
               )}`}
             >
-              {score.value}%
+              {score.title === "Overall" ? `${score.value}%` : `${score.value}/10`}
             </p>
 
             <div className="mt-5 h-2 overflow-hidden rounded-full bg-soft">

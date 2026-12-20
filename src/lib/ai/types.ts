@@ -37,7 +37,7 @@ export interface InterviewEvaluationResponse {
   strengths: string[];
   weaknesses: string[];
 
-  overalloverallFeedback: string;
+  overallFeedback: string;
 
   hiringRecommendation: {
     status:
