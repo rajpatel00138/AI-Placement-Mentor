@@ -63,6 +63,7 @@ model User {
   resumeRecords     ResumeRecord[]
   readinessSnapshots ReadinessSnapshot[]
   companyQuestionProgress StudentCompanyQuestionProgress[]
+  communicationSessions CommunicationSession[]
 
   lastLoginAt DateTime?
   createdAt   DateTime @default(now())
@@ -248,4 +249,22 @@ model InterviewResponse {
 
   @@index([userId])
   @@index([questionId])
+}
+
+model CommunicationSession {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module      String   // "self_intro" for the MVP
+  inputMode   String   // "text" or "voice"
+  transcript  String   @db.Text
+  durationSec Int?
+  wordCount   Int
+  fillerCount Int
+  wpm         Float?
+  scores      Json     // { structure, clarity, relevance, confidence, overall } each 0-10
+  feedback    Json     // { strengths: string[], improvements: string[], rewrite: string }
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
